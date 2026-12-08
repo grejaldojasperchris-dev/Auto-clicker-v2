@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Auto Clicker — ON / OFF</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0d1117;
+    color: #e6edf3;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  /* Top ON / OFF Bar */
+  .top-bar {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+  .brand-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #58a6ff;
+  }
+  #onOffBtn {
+    border: none;
+    border-radius: 9px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    background: #238636;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  #onOffBtn.is-on {
+    background: #da3633;
+  }
+
+  /* Floating Control Window */
+  #floatingWin {
+    position: fixed;
+    top: 72px;
+    left: 14px;
+    width: 280px;
+    z-index: 70;
+    display: none;
+    background: #161b22;
+    border: 1px solid #58a6ff;
+    border-radius: 12px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.7);
+    overflow: hidden;
+  }
+  #floatingWin.open { display: block; }
+  .win-header {
+    background: #1c2128;
+    border-bottom: 1px solid #30363d;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: #58a6ff;
+    cursor: grab;
+    touch-action: none;
+  }
+  .win-body {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .win-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .win-row label { color: #8b949e; font-size: 11px; }
+  .win-row input {
+    width: 96px;
+    background: #0d1117;
+    color: #e6edf3;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 5px 7px;
+    font-size: 12px;
+  }
+  .btn-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .btn {
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 7px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #e6edf3;
+    background: #21262d;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-blue { background: #1f6feb; border-color: #388bfd; color: #fff; }
+  .btn-green { background: #238636; border-color: #2ea043; color: #fff; }
+  .btn-red { background: #da3633; border-color: #f85149; color: #fff; }
+  .status-line {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 6px 8px;
+    font-size: 11px;
+    color: #7ee787;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Draggable Dots & Swipe Group (1 <-> 2) */
+  .marker-dot {
+    position: fixed;
+    width: 40px;
+    height: 40px;
+    margin: -20px 0 0 -20px;
+    border-radius: 50%;
+    z-index: 65;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(31, 111, 235, 0.88);
+    border: 2px solid #79c0ff;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    cursor: grab;
+    touch-action: none;
+  }
+  .marker-dot.active-hit {
+    transform: scale(1.18);
+    background: rgba(35, 134, 54, 0.95);
+    border-color: #7ee787;
+  }
+  .swipe-node {
+    position: fixed;
+    width: 42px;
+    height: 42px;
+    margin: -21px 0 0 -21px;
+    border-radius: 50%;
+    z-index: 65;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #fff;
+    background: rgba(217, 119, 6, 0.92);
+    border: 2px solid #fde68a;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    cursor: grab;
+    touch-action: none;
+  }
+  .swipe-node.active-target {
+    transform: scale(1.16);
+    background: rgba(35, 134, 54, 0.95);
+    border-color: #7ee787;
+  }
+  #swipeConnectorSvg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 62;
+    pointer-events: none;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <span class="brand-label">⚡ Auto Clicker</span>
+  <button id="onOffBtn" onclick="toggleMainOnOff()">ON</button>
+</div>
+
+<svg id="swipeConnectorSvg">
+  <line id="swipeConnectorLine" x1="0" y1="0" x2="0" y2="0" stroke="#fde68a" stroke-width="3" stroke-dasharray="7 5" />
+</svg>
+
+<div id="floatingWin">
+  <div id="winDragBar" class="win-header">
+    <span>🖱️ Floating Controller</span>
+    <span style="font-size:10px;color:#8b949e;">DRAG</span>
+  </div>
+  <div class="win-body">
+    <div class="win-row">
+      <label for="delaySecInput">Delay (seconds)</label>
+      <input id="delaySecInput" type="number" min="0.05" max="60" step="0.1" value="1" />
+    </div>
+    <div class="btn-grid">
+      <button class="btn btn-blue" onclick="addDotMarker()">+ Add Dot</button>
+      <button class="btn" onclick="setupSwipeGroup()">+ Swipe 1 &amp; 2</button>
+    </div>
+    <div class="btn-grid">
+      <button id="playSeqBtn" class="btn btn-green" onclick="toggleSequenceRun()">▶ Start</button>
+      <button class="btn btn-red" onclick="clearAllMarkers()">Clear Markers</button>
+    </div>
+    <div class="status-line">
+      <span id="seqState">READY</span>
+      <span id="seqCount">Steps: 0</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const onOffBtn = document.getElementById("onOffBtn");
+const floatingWin = document.getElementById("floatingWin");
+const winDragBar = document.getElementById("winDragBar");
+const delaySecInput = document.getElementById("delaySecInput");
+const playSeqBtn = document.getElementById("playSeqBtn");
+const seqState = document.getElementById("seqState");
+const seqCount = document.getElementById("seqCount");
+const swipeSvg = document.getElementById("swipeConnectorSvg");
+const swipeLine = document.getElementById("swipeConnectorLine");
+
+let isWindowOpen = false;
+let isRunning = false;
+let loopTimer = null;
+let stepCounter = 0;
+let pipWin = null;
+
+let dotCounter = 0;
+const dots = [];
+let swipe1El = null;
+let swipe2El = null;
+let swipePos1 = { x: 140, y: 320 };
+let swipePos2 = { x: 260, y: 320 };
+let swipeDirection = "to2"; // alternates "to2" (1 -> 2) and "to1" (2 -> 1)
+
+function makeDraggable(el, onMove) {
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+  el.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    const r = el.getBoundingClientRect();
+    ox = r.left + r.width / 2;
+    oy = r.top + r.height / 2;
+    sx = e.clientX;
+    sy = e.clientY;
+    el.setPointerCapture?.(e.pointerId);
+  });
+
+  el.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    const nx = Math.max(24, Math.min(window.innerWidth - 24, ox + (e.clientX - sx)));
+    const ny = Math.max(68, Math.min(window.innerHeight - 24, oy + (e.clientY - sy)));
+    el.style.left = `${nx}px`;
+    el.style.top = `${ny}px`;
+    onMove?.(nx, ny);
+  });
+
+  const stop = (e) => {
+    if (!dragging) return;
+    dragging = false;
+    try { el.releasePointerCapture?.(e.pointerId); } catch (_) {}
+  };
+  el.addEventListener("pointerup", stop);
+  el.addEventListener("pointercancel", stop);
+}
+
+function updateSwipeLine() {
+  if (!swipe1El || !swipe2El || !isWindowOpen) {
+    swipeSvg.style.display = "none";
+    return;
+  }
+  swipeSvg.style.display = "block";
+  swipeLine.setAttribute("x1", swipePos1.x);
+  swipeLine.setAttribute("y1", swipePos1.y);
+  swipeLine.setAttribute("x2", swipePos2.x);
+  swipeLine.setAttribute("y2", swipePos2.y);
+}
+
+function addDotMarker() {
+  dotCounter += 1;
+  const el = document.createElement("div");
+  el.className = "marker-dot";
+  el.textContent = `D${dotCounter}`;
+  const startX = Math.min(window.innerWidth - 50, 90 + ((dotCounter - 1) * 48) % 180);
+  const startY = Math.min(window.innerHeight - 60, 220 + ((dotCounter - 1) * 32) % 140);
+  el.style.left = `${startX}px`;
+  el.style.top = `${startY}px`;
+  document.body.appendChild(el);
+
+  const item = { el, x: startX, y: startY };
+  makeDraggable(el, (nx, ny) => {
+    item.x = nx;
+    item.y = ny;
+  });
+  dots.push(item);
+}
+
+function setupSwipeGroup() {
+  if (swipe1El) swipe1El.remove();
+  if (swipe2El) swipe2El.remove();
+
+  swipePos1 = { x: Math.max(50, Math.min(window.innerWidth - 150, 110)), y: Math.min(window.innerHeight - 90, 340) };
+  swipePos2 = { x: Math.min(window.innerWidth - 50, swipePos1.x + 130), y: swipePos1.y };
+  swipeDirection = "to2";
+
+  swipe1El = document.createElement("div");
+  swipe1El.className = "swipe-node";
+  swipe1El.textContent = "1";
+  swipe1El.style.left = `${swipePos1.x}px`;
+  swipe1El.style.top = `${swipePos1.y}px`;
+
+  swipe2El = document.createElement("div");
+  swipe2El.className = "swipe-node";
+  swipe2El.textContent = "2";
+  swipe2El.style.left = `${swipePos2.x}px`;
+  swipe2El.style.top = `${swipePos2.y}px`;
+
+  document.body.appendChild(swipe1El);
+  document.body.appendChild(swipe2El);
+
+  makeDraggable(swipe1El, (nx, ny) => {
+    swipePos1.x = nx;
+    swipePos1.y = ny;
+    updateSwipeLine();
+  });
+  makeDraggable(swipe2El, (nx, ny) => {
+    swipePos2.x = nx;
+    swipePos2.y = ny;
+    updateSwipeLine();
+  });
+
+  updateSwipeLine();
+}
+
+function dispatchPointerTap(x, y, elBadge) {
+  elBadge?.classList.add("active-hit");
+  setTimeout(() => elBadge?.classList.remove("active-hit"), 180);
+  const target = document.elementFromPoint(x, y);
+  if (target && !floatingWin.contains(target) && target !== onOffBtn) {
+    try {
+      target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x, clientY: y }));
+      target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, clientY: y }));
+      target.click?.();
+    } catch (_) {}
+  }
+}
+
+function dispatchSwipeBetween(fromPt, toPt) {
+  swipe1El?.classList.toggle("active-target", swipeDirection === "to1");
+  swipe2El?.classList.toggle("active-target", swipeDirection === "to2");
+
+  const startTarget = document.elementFromPoint(fromPt.x, fromPt.y);
+  const endTarget = document.elementFromPoint(toPt.x, toPt.y);
+
+  try {
+    startTarget?.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: fromPt.x, clientY: fromPt.y }));
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      const ix = fromPt.x + ((toPt.x - fromPt.x) * i) / steps;
+      const iy = fromPt.y + ((toPt.y - fromPt.y) * i) / steps;
+      const moveTarget = document.elementFromPoint(ix, iy) || startTarget;
+      moveTarget?.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, clientX: ix, clientY: iy }));
+    }
+    (endTarget || startTarget)?.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: toPt.x, clientY: toPt.y }));
+  } catch (_) {}
+}
+
+function runTick() {
+  if (!isRunning) return;
+  stepCounter += 1;
+  seqCount.textContent = `Steps: ${stepCounter}`;
+
+  for (const d of dots) {
+    dispatchPointerTap(d.x, d.y, d.el);
+  }
+
+  if (swipe1El && swipe2El) {
+    if (swipeDirection === "to2") {
+      dispatchSwipeBetween(swipePos1, swipePos2);
+      seqState.textContent = "SWIPE 1 → 2";
+      swipeDirection = "to1";
+    } else {
+      dispatchSwipeBetween(swipePos2, swipePos1);
+      seqState.textContent = "SWIPE 2 → 1";
+      swipeDirection = "to2";
+    }
+  } else {
+    seqState.textContent = "DOTS ACTIVE";
+  }
+
+  const sec = Math.max(0.05, Number(delaySecInput.value) || 1);
+  loopTimer = setTimeout(runTick, sec * 1000);
+}
+
+function toggleSequenceRun() {
+  isRunning = !isRunning;
+  if (isRunning) {
+    playSeqBtn.textContent = "■ Stop";
+    playSeqBtn.classList.remove("btn-green");
+    playSeqBtn.classList.add("btn-red");
+    runTick();
+  } else {
+    clearTimeout(loopTimer);
+    loopTimer = null;
+    playSeqBtn.textContent = "▶ Start";
+    playSeqBtn.classList.remove("btn-red");
+    playSeqBtn.classList.add("btn-green");
+    seqState.textContent = "PAUSED";
+    swipe1El?.classList.remove("active-target");
+    swipe2El?.classList.remove("active-target");
+  }
+}
+
+function clearAllMarkers() {
+  while (dots.length) dots.pop().el.remove();
+  if (swipe1El) { swipe1El.remove(); swipe1El = null; }
+  if (swipe2El) { swipe2El.remove(); swipe2El = null; }
+  swipeSvg.style.display = "none";
+}
+
+async function tryOpenPipWindow() {
+  if ("documentPictureInPicture" in window && !pipWin) {
+    try {
+      const w = await window.documentPictureInPicture.requestWindow({ width: 300, height: 250 });
+      pipWin = w;
+      w.document.body.style.cssText = "margin:0;padding:8px;background:#0d1117;color:#e6edf3;font-family:sans-serif;";
+      floatingWin.classList.add("open");
+      floatingWin.style.position = "static";
+      floatingWin.style.width = "100%";
+      w.document.body.appendChild(floatingWin);
+      w.addEventListener("pagehide", () => {
+        pipWin = null;
+        if (isWindowOpen) {
+          floatingWin.style.position = "fixed";
+          floatingWin.style.width = "280px";
+          document.body.appendChild(floatingWin);
+        }
+      });
+    } catch (_) {}
+  }
+}
+
+function toggleMainOnOff() {
+  if (!isWindowOpen) {
+    isWindowOpen = true;
+    onOffBtn.textContent = "OFF";
+    onOffBtn.classList.add("is-on");
+    floatingWin.classList.add("open");
+    updateSwipeLine();
+    tryOpenPipWindow();
+  } else {
+    isWindowOpen = false;
+    isRunning = false;
+    clearTimeout(loopTimer);
+    loopTimer = null;
+    playSeqBtn.textContent = "▶ Start";
+    playSeqBtn.classList.remove("btn-red");
+    playSeqBtn.classList.add("btn-green");
+    seqState.textContent = "READY";
+
+    onOffBtn.textContent = "ON";
+    onOffBtn.classList.remove("is-on");
+    floatingWin.classList.remove("open");
+    floatingWin.style.position = "fixed";
+    floatingWin.style.width = "280px";
+    if (floatingWin.parentElement !== document.body) {
+      document.body.appendChild(floatingWin);
+    }
+    if (pipWin) {
+      try { pipWin.close(); } catch (_) {}
+      pipWin = null;
+    }
+    updateSwipeLine();
+  }
+}
+
+// Drag floating controller window
+let winDrag = false, wSx = 0, wSy = 0, wOx = 14, wOy = 72;
+winDragBar.addEventListener("pointerdown", (e) => {
+  if (pipWin) return;
+  winDrag = true;
+  const r = floatingWin.getBoundingClientRect();
+  wOx = r.left;
+  wOy = r.top;
+  wSx = e.clientX;
+  wSy = e.clientY;
+  winDragBar.setPointerCapture?.(e.pointerId);
+});
+winDragBar.addEventListener("pointermove", (e) => {
+  if (!winDrag) return;
+  const nx = Math.max(8, Math.min(window.innerWidth - floatingWin.offsetWidth - 8, wOx + (e.clientX - wSx)));
+  const ny = Math.max(64, Math.min(window.innerHeight - floatingWin.offsetHeight - 8, wOy + (e.clientY - wSy)));
+  floatingWin.style.left = `${nx}px`;
+  floatingWin.style.top = `${ny}px`;
+});
+const stopWinDrag = (e) => {
+  if (!winDrag) return;
+  winDrag = false;
+  try { winDragBar.releasePointerCapture?.(e.pointerId); } catch (_) {}
+};
+winDragBar.addEventListener("pointerup", stopWinDrag);
+winDragBar.addEventListener("pointercancel", stopWinDrag);
+</script>
+</body>
+  </html>
+  
